@@ -222,6 +222,18 @@ footer { text-align: center; padding: 4rem 1rem; background: var(--ink); display
 .poster { width: min(340px, 100%); aspect-ratio: 9 / 16; border-radius: 22px; box-shadow: 0 14px 0 var(--ink), 0 24px 50px #0008; background: #1b0a3d; }
 .poster-side { display: grid; gap: 1rem; max-width: 420px; }
 
+/* four nav links need to wrap before they fall off a narrow screen */
+@media (max-width: 700px) {
+  .top { flex-wrap: wrap; row-gap: .5rem; }
+  .top nav { flex-wrap: wrap; gap: .5rem .9rem; font-size: .9rem; }
+}
+
+/* about you */
+.me textarea { display: block; width: 100%; max-width: 760px; min-height: 220px; background: var(--paper); color: var(--ink); border-radius: 20px; border: 0; padding: 1.1rem; margin-bottom: 1rem; }
+.me .small { max-width: 62ch; }
+.me-prompt { background: #ffffff14; border-radius: 16px; padding: 1rem 1.2rem; max-width: 760px; margin-bottom: 1rem; }
+.me-nudge { display: inline-block; margin-top: 1.2rem; color: var(--lime); font-weight: 600; }
+
 /* the hero column must never grow wider than the screen */
 .hero { grid-template-columns: minmax(0, 1fr); }
 .hero > div:not(.polaroid) { width: 100%; }

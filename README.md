@@ -23,13 +23,14 @@ Type a "what if" and get a small, real way to try it. A local website that uses 
 ```
 git clone https://github.com/nyn46/F-around-and-find-out.git
 cd F-around-and-find-out
-cp profile.example.md profile.md
 python server.py 8190
 ```
 
 Then open http://127.0.0.1:8190. On Windows you can double-click `start.cmd` instead.
 
-Edit `profile.md` so the results fit your city, budget and skills. It is optional.
+## Make it yours
+
+Out of the box, answers are generic: no city, currency or skills are assumed. To tailor them, open **About you** in the site and type a few lines, or copy the question there into your own Claude or ChatGPT and paste the reply. It is saved to `profile.md` on your computer.
 
 Set `FAFO_MODEL` to use a different Claude model (default: `sonnet`).
 

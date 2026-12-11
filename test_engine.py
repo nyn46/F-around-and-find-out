@@ -1,8 +1,10 @@
 import json
+import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import engine
 import server
@@ -86,6 +88,17 @@ class ValidateAsks(unittest.TestCase):
         self.assertIn("Acme", third)
 
 
+class NoProfile(unittest.TestCase):
+    def test_prompts_do_not_assume_anything_about_a_stranger(self):
+        for prompt in (engine.build_prompt("what if", "  "), engine.build_asks_prompt("goal", "", 1, [])):
+            self.assertIn("Do not assume my city", prompt)
+
+    def test_prompts_use_a_profile_when_given(self):
+        prompt = engine.build_prompt("what if", "- Lives in Lisbon.")
+        self.assertIn("Lives in Lisbon", prompt)
+        self.assertNotIn("Do not assume my city", prompt)
+
+
 class Links(unittest.TestCase):
     def test_check_links_works_on_asks_too(self):
         batch = good_batch()
@@ -135,6 +148,30 @@ class Server(unittest.TestCase):
                 return res.status
         except urllib.error.HTTPError as err:
             return err.code
+
+    def test_profile_save_read_and_forget(self):
+        real = engine.PROFILE
+        with tempfile.TemporaryDirectory() as folder:
+            engine.PROFILE = Path(folder) / "profile.md"  # never touch the real one
+            try:
+                url = f"http://127.0.0.1:{self.port}/api/profile"
+                read = lambda: json.load(urllib.request.urlopen(url, timeout=10))["profile"]
+                save = lambda text: self.status(
+                    "/api/profile", {"Content-Type": "application/json"}, json.dumps({"profile": text}).encode())
+                self.assertEqual(read(), "")
+                self.assertEqual(save("- Lives in Lisbon."), 200)
+                self.assertEqual(read().strip(), "- Lives in Lisbon.")
+                self.assertEqual(save("   "), 200)
+                self.assertFalse(engine.PROFILE.exists())
+            finally:
+                engine.PROFILE = real
+
+    def test_profile_is_closed_to_other_sites(self):
+        body = json.dumps({"profile": "x"}).encode()
+        headers = {"Content-Type": "application/json", "Origin": "https://evil.example"}
+        self.assertEqual(self.status("/api/profile", headers, body), 403)
+        self.assertEqual(self.status("/api/profile", {"Origin": "https://evil.example"}), 403)
+        self.assertEqual(self.status("/api/profile", {"Host": "evil.example"}), 403)
 
     def test_lists_runs(self):
         self.assertEqual(self.status("/api/runs"), 200)

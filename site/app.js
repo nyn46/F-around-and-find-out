@@ -157,7 +157,7 @@ async function home() {
     ["dinner", "left:7%;bottom:4%;--tilt:6deg;--delay:-4s"],
     ["party", "right:8%;bottom:6%;--tilt:-7deg;--delay:-1s"],
   ];
-  const runs = await api("/api/runs").catch(() => []);
+  const [runs, profile] = await Promise.all([api("/api/runs").catch(() => []), myProfile()]);
 
   app.replaceChildren(
     h("section", { class: "hero" },
@@ -167,8 +167,10 @@ async function home() {
         h("h1", {}, "What's your ", h("em", {}, "curiosity?")),
         form, error,
         h("div", { class: "chips" }, EXAMPLES.map((text) =>
-          h("button", { class: "chip", type: "button", onclick: () => { input.value = text; input.focus(); } }, text))))),
-    ticker(["Fuck around", "Find out", "Ask for the thing", "Try the weird one", "Say yes to Tuesday"]),
+          h("button", { class: "chip", type: "button", onclick: () => { input.value = text; input.focus(); } }, text))),
+        h("a", { class: "me-nudge", href: "#/me" },
+          profile ? "Answers are tailored to you · edit" : "Want answers made for you? Tell me about yourself →"))),
+    ticker(["Fuck around","Find out", "Ask for the thing", "Try the weird one", "Say yes to Tuesday"]),
     block("how", "one question in, five engines out", "What happens next",
       h("div", { class: "grid" }, ENGINES.map(([tag, name, text], i) =>
         h("article", { class: "card reveal" }, img(tag, i === 4 ? 0 : 1, "photo"),
@@ -685,6 +687,55 @@ function askCard(ask, index, onPick) {
   };
 }
 
+/* ---------- about you ---------- */
+const IMPORT_PROMPT = "Based only on what you already know about me, write up to 6 short bullet points that another app can use to personalise ideas for me: my city and country, my currency, my skills, what I do, what I have (space, gear, free time) and what I want. Leave out my full name, contact details, home address, employer, health, income and anything else sensitive. If you don't know something, skip it.";
+
+const myProfile = () => api("/api/profile").then((d) => d.profile).catch(() => "");
+
+async function aboutMe() {
+  const box = h("textarea", {
+    maxlength: 3000, "aria-label": "About you",
+    placeholder: "- I live in…\n- I'm good at…\n- I spend my days…\n- I have… (space, gear, free weekends)\n- I want…",
+  });
+  box.value = await myProfile();
+  const note = h("p", { class: "error", role: "status" });
+  const save = async () => {
+    try {
+      await api("/api/profile", { profile: box.value });
+      note.textContent = box.value.trim() ? "Saved. Your next search uses this." : "Nothing saved, so answers are generic.";
+    } catch (err) { note.textContent = err.message; }
+  };
+  const forget = () => {
+    if (!confirm("Delete what you saved about yourself?")) return;
+    box.value = "";
+    save();
+  };
+  const copy = h("button", {
+    class: "btn", type: "button",
+    onclick: async () => {
+      await navigator.clipboard.writeText(IMPORT_PROMPT);
+      copy.textContent = "Copied ✓";
+    },
+  }, "Copy the question");
+
+  app.replaceChildren(
+    h("section", { class: "ladder-head" },
+      h("p", { class: "hand" }, "totally optional"),
+      h("h1", {}, "About you"),
+      h("p", { class: "lead-in" }, "Tell me a little and the ideas fit your city, budget and skills. Leave it empty and you get ideas that work for anyone.")),
+    h("section", { class: "block me" },
+      box,
+      h("div", { class: "row" },
+        h("button", { class: "btn lime", type: "button", onclick: save }, "Save"),
+        h("button", { class: "chip", type: "button", onclick: forget }, "Forget me")),
+      note,
+      h("p", { class: "small" }, "Saved only in profile.md on this computer. It is never uploaded to GitHub and no other user can see it. It is sent to Claude when you generate something.")),
+    block("import", "already use Claude or ChatGPT?", "Let your AI introduce you",
+      h("p", { class: "lead-in" }, "Copy this question into your own chat. Paste the reply into the box above, delete anything you'd rather not share, then save."),
+      h("p", { class: "me-prompt" }, IMPORT_PROMPT),
+      copy));
+}
+
 /* ---------- routing ---------- */
 function route() {
   view += 1;
@@ -694,6 +745,7 @@ function route() {
   else if (page === "job" && arg) waiting(arg);
   else if (page === "ladder" && arg) ladder(arg);
   else if (page === "ask") askHome();
+  else if (page === "me") aboutMe();
   else if (page === "runs") allRuns();
   else home();
 }

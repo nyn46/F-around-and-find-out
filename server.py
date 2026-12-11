@@ -104,6 +104,8 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.local_request():
             return self.reply(403, {"error": "forbidden"})
         path = self.path.split("?")[0]
+        if path == "/api/profile":
+            return self.reply(200, {"profile": engine.read_profile()})
         if path == "/api/runs":
             RUNS.mkdir(exist_ok=True)
             files = sorted(RUNS.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -135,17 +137,24 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        header = self.headers.get("Content-Length", "0")
+        length = int(header) if header.isdigit() else 0
+        # Read before refusing: Windows resets the connection if we reply with the body unread.
+        raw = self.rfile.read(min(length, 20_000))
         if not self.local_request():
             return self.reply(403, {"error": "forbidden"})
         if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
             return self.reply(415, {"error": "JSON only"})
+        if length > 20_000:
+            return self.reply(413, {"error": "too long"})
         try:
-            length = int(self.headers.get("Content-Length", 0))
-            if length > 20_000:
-                return self.reply(413, {"error": "too long"})
-            body = json.loads(self.rfile.read(length))
+            body = json.loads(raw)
         except ValueError:
             return self.reply(400, {"error": "bad JSON"})
+
+        if self.path == "/api/profile":
+            engine.write_profile(str(body.get("profile", ""))[:3000])
+            return self.reply(200, {"saved": True})
 
         if self.path == "/api/run":
             curiosity = str(body.get("curiosity", "")).strip()[:500]
