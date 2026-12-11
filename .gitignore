@@ -1,0 +1,7 @@
+# personal data: stays on your machine
+profile.md
+runs/
+ladders/
+
+__pycache__/
+*.pyc

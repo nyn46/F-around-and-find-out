@@ -1,0 +1,5 @@
+- Based in <city, country>. Budgets in <currency>.
+- Skills: <what you are good at>.
+- Makes <what you make or do>.
+- Has <space, gear or time you can use>.
+- Wants <what you are after>.
